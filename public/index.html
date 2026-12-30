@@ -1,0 +1,1448 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Rollstead</title>
+<meta name="claude:search"
+    content="A realistic wooden board game mixing Ludo with property trading for 2 to 5 players on one device. Roll the die, buy plots, pay rent, draw Chance and Fortune cards and bargain to save your token.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+    :root {
+        --bg: #dfe9f5;
+        --ink: #10213d;
+        --card: #fff;
+        --tile: #fdfdfb;
+        color-scheme: light;
+        padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0)
+    }
+
+    @media(prefers-color-scheme:dark) {
+        :root:not([data-theme=light]) {
+            --bg: #0e1b33;
+            --ink: #eaf0fb;
+            --card: #1a2b4a;
+            --tile: #243759;
+            color-scheme: dark
+        }
+    }
+
+    :root[data-theme=dark] {
+        --bg: #0e1b33;
+        --ink: #eaf0fb;
+        --card: #1a2b4a;
+        --tile: #243759;
+        color-scheme: dark
+    }
+
+    body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 15px system-ui, sans-serif
+    }
+
+    main {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: center;
+        padding: 10px
+    }
+
+    #stage {
+        width: min(96vw, 88vh, 760px);
+        perspective: 1400px
+    }
+
+    svg {
+        width: 100%;
+        transform: rotateX(12deg);
+        filter: drop-shadow(0 26px 18px #0008)
+    }
+
+    svg text {
+        text-anchor: middle;
+        dominant-baseline: central;
+        fill: var(--ink);
+        pointer-events: none
+    }
+
+    aside {
+        width: min(96vw, 300px)
+    }
+
+    h1 {
+        margin: 0 0 8px;
+        font: 900 28px Georgia, serif
+    }
+
+    button,
+    input {
+        font: inherit;
+        padding: 8px 12px;
+        margin: 3px;
+        border-radius: 6px;
+        border: 2px solid #1746a2;
+        background: var(--card);
+        color: var(--ink)
+    }
+
+    button {
+        cursor: pointer;
+        font-weight: 700
+    }
+
+    button:disabled {
+        opacity: .4
+    }
+
+    .p {
+        padding: 6px 8px;
+        border-left: 8px solid;
+        background: var(--card);
+        margin: 4px 0
+    }
+
+    .on {
+        outline: 3px solid #f5b301
+    }
+
+    #die {
+        display: inline-block;
+        width: 56px;
+        height: 56px;
+        position: relative;
+        transform-style: preserve-3d;
+        transform: rotateX(-20deg) rotateY(25deg);
+        transition: transform .6s;
+        vertical-align: middle;
+        margin: 16px
+    }
+
+    #die i {
+        position: absolute;
+        inset: 0;
+        background: #fffaf0;
+        border: 1px solid #998;
+        border-radius: 9px;
+        display: grid;
+        grid-template: repeat(3, 1fr)/repeat(3, 1fr);
+        padding: 6px
+    }
+
+    #die b {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #222;
+        place-self: center
+    }
+
+    .go {
+        stroke: #ffd43b;
+        stroke-width: 6
+    }
+
+    #log {
+        max-height: 170px;
+        overflow: auto;
+        font-size: 13px
+    }
+
+    dialog {
+        background: var(--card);
+        color: var(--ink);
+        border: 3px solid #f5b301;
+        border-radius: 10px;
+        max-width: 320px
+    }
+
+    dialog input {
+        width: 90px
+    }
+
+    .scr {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        text-align: center;
+        padding: 16px;
+        box-sizing: border-box
+    }
+
+    [hidden] {
+        display: none !important
+    }
+
+    .logo {
+        font-size: 84px
+    }
+
+    .big {
+        width: min(260px, 80vw);
+        padding: 14px;
+        border-radius: 30px
+    }
+
+    #play,
+    #go {
+        background: #f5b301;
+        color: #222;
+        border-color: #f5b301
+    }
+
+    main {
+        display: grid;
+        justify-items: center;
+        gap: 8px;
+        padding: 6px
+    }
+
+    header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        max-width: 1100px;
+        font: 900 20px Georgia, serif
+    }
+
+    #stage {
+        width: min(98vw, 100dvh - 190px);
+        min-width: min(98vw, 340px)
+    }
+
+    aside {
+        width: min(96vw, 420px)
+    }
+
+    #ps {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0 4px
+    }
+
+    #roll {
+        background: #f5b301;
+        color: #222;
+        border-color: #f5b301;
+        padding: 14px 34px;
+        border-radius: 30px
+    }
+
+    #log {
+        max-height: 80px
+    }
+
+    @media(min-width:800px) {
+        main {
+            grid-template-columns: auto 320px;
+            justify-content: center;
+            align-items: center;
+            column-gap: 24px
+        }
+
+        header {
+            grid-column: 1/-1
+        }
+
+        #stage {
+            width: min(100vw - 390px, 100dvh - 110px)
+        }
+
+        #ps {
+            grid-template-columns: 1fr
+        }
+
+        #log {
+            max-height: 180px
+        }
+    }
+
+    @media(max-width:799px) {
+        dialog {
+            margin: auto auto 8px;
+            width: 92vw
+        }
+    }
+
+    body {
+        background: radial-gradient(circle at 15% 10%, #ff5fa2 0, transparent 42%), radial-gradient(circle at 90% 20%, #22c1ff 0, transparent 45%), radial-gradient(circle at 50% 100%, #ffb02e 0, transparent 50%), #4527a0;
+        background-attachment: fixed;
+        min-height: 100dvh;
+        color: #fff
+    }
+
+    h1,
+    header b {
+        color: #fff;
+        text-shadow: 0 3px 0 #2a1266, 0 6px 14px #0007
+    }
+
+    .scr h1 {
+        font-size: 44px
+    }
+
+    button,
+    .big {
+        border: 0;
+        border-radius: 14px;
+        color: #fff;
+        background: linear-gradient(#4cc9ff, #1565d8);
+        box-shadow: 0 5px 0 #0b3c8a, 0 9px 14px #0005;
+        margin: 6px
+    }
+
+    button:active {
+        transform: translateY(4px);
+        box-shadow: 0 1px 0 #0b3c8a
+    }
+
+    .big:nth-of-type(3n) {
+        background: linear-gradient(#ff7ab5, #d6246e);
+        box-shadow: 0 5px 0 #8c1246
+    }
+
+    .big:nth-of-type(3n+1) {
+        background: linear-gradient(#5fe08a, #149a46);
+        box-shadow: 0 5px 0 #0b6b2f
+    }
+
+    #play,
+    #go,
+    #roll {
+        background: linear-gradient(#ffe566, #ffa200);
+        color: #3a2000;
+        box-shadow: 0 5px 0 #a86200, 0 9px 14px #0005
+    }
+
+    input {
+        background: #fff;
+        color: #1d1145;
+        border-radius: 12px
+    }
+
+    .p {
+        border-radius: 12px;
+        border-left-width: 12px;
+        background: #fff;
+        color: #1d1145;
+        font-weight: 700;
+        box-shadow: 0 4px 0 #0003
+    }
+
+    #log {
+        background: #0004;
+        border-radius: 10px;
+        padding: 4px 8px
+    }
+
+    dialog {
+        background: linear-gradient(#fff, #fff3d6);
+        color: #1d1145;
+        border-radius: 20px;
+        box-shadow: 0 20px 50px #000a
+    }
+
+    dialog::backdrop {
+        background: #14083acc
+    }
+
+    svg {
+        filter: drop-shadow(0 28px 18px #000a)
+    }
+
+    aside {
+        padding: 0 8px 0 22px;
+        box-sizing: border-box
+    }
+
+    .pw {
+        width: 30px;
+        height: 38px;
+        transform: none;
+        filter: none;
+        vertical-align: bottom
+    }
+
+    .count * {
+        pointer-events: none
+    }
+
+    .top {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center
+    }
+
+    #who {
+        background: #0006;
+        border: 2px solid #ffd43b;
+        border-radius: 30px;
+        padding: 8px 16px;
+        font-weight: 700
+    }
+
+    .crest {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        margin-top: 48px
+    }
+
+    .crest .pw {
+        width: 44px;
+        height: 56px
+    }
+
+    .cube {
+        width: 78px;
+        height: 78px;
+        margin: 0 8px;
+        border-radius: 18px;
+        background: linear-gradient(135deg, #fff, #d9d4ea);
+        box-shadow: 0 8px 0 #9a8fc4, 0 14px 20px #0007;
+        transform: rotate(-10deg);
+        position: relative
+    }
+
+    .cube b {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #e0245e;
+        top: 32px;
+        left: 32px
+    }
+
+    .cube b:nth-child(2) {
+        top: 12px;
+        left: 12px
+    }
+
+    .cube b:nth-child(3) {
+        top: 12px;
+        left: 52px
+    }
+
+    .cube b:nth-child(4) {
+        top: 52px;
+        left: 12px
+    }
+
+    .cube b:nth-child(5) {
+        top: 52px;
+        left: 52px
+    }
+
+    .ribbon {
+        background: linear-gradient(#ff5a6e, #c4123a);
+        border: 3px solid #ffd43b;
+        border-radius: 16px;
+        padding: 2px 28px;
+        box-shadow: 0 7px 0 #7a0a24
+    }
+
+    .ribbon h1 {
+        margin: 6px;
+        font-size: 34px
+    }
+
+    .modes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        width: min(92vw, 440px);
+        margin-top: 14px
+    }
+
+    .mode {
+        margin: 0;
+        padding: 16px 8px;
+        border: 3px solid #ffffffaa;
+        border-radius: 22px;
+        font-size: 18px
+    }
+
+    .mode b {
+        display: block;
+        margin-top: 6px
+    }
+
+    .m1 {
+        background: linear-gradient(#4cc9ff, #1456c9)
+    }
+
+    .m2 {
+        background: linear-gradient(#5fe08a, #0f8a3c)
+    }
+
+    .m3 {
+        grid-column: 1/-1;
+        background: linear-gradient(#d071ff, #7417b8)
+    }
+
+    .dock {
+        display: flex;
+        gap: 10px
+    }
+
+    .counts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        width: min(92vw, 440px)
+    }
+
+    .count {
+        margin: 0;
+        padding: 12px 4px;
+        border: 3px solid #ffffffaa;
+        border-radius: 20px
+    }
+
+    .count span {
+        display: block
+    }
+
+    .count .pw {
+        width: 24px;
+        height: 30px
+    }
+
+    #auth {
+        perspective: 1100px;
+        background: radial-gradient(ellipse at 50% 35%, #ffd9901f, #0000 55%), repeating-linear-gradient(91deg, #0000 0 38px, #0003 39px 41px, #ffffff0a 42px 70px), linear-gradient(#5a321b, #2a140a)
+    }
+
+    #auth .box {
+        width: min(92vw, 370px);
+        box-sizing: border-box;
+        padding: 12px;
+        border-radius: 22px;
+        background: repeating-linear-gradient(4deg, #a8682f 0 7px, #965822 8px 12px, #b4743a 13px 19px);
+        box-shadow: inset 0 2px 1px #ffd9a0aa, inset 0 -3px 4px #0008, 0 30px 40px #000a;
+        animation: lid .8s cubic-bezier(.2, .8, .3, 1.2);
+        transform-style: preserve-3d
+    }
+
+    #auth .paper {
+        background: radial-gradient(#fffaf0, #ecd9b0);
+        color: #3b2310;
+        border-radius: 12px;
+        padding: 18px 18px 14px;
+        box-shadow: inset 0 0 22px #7a4a1a66
+    }
+
+    #auth h1 {
+        color: #6b1f12;
+        text-shadow: 0 1px 0 #fff;
+        font-size: 38px;
+        margin: 0
+    }
+
+    #auth p {
+        margin: 4px 0 10px
+    }
+
+    #auth .dice {
+        height: 64px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 26px
+    }
+
+    #auth .d {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        background: radial-gradient(circle, #7d1710 5px, #0000 6px) 0 0/22px 22px, linear-gradient(135deg, #fffdf5, #d8c8a4);
+        box-shadow: inset -3px -4px 6px #0004, 0 8px 8px #0006;
+        animation: toss 2.6s ease-in-out infinite
+    }
+
+    #auth .d+.d {
+        animation-delay: .35s
+    }
+
+    #auth .tabs {
+        display: flex;
+        background: #0000001a;
+        border-radius: 12px;
+        padding: 4px;
+        margin-bottom: 8px
+    }
+
+    #auth .tabs button {
+        flex: 1;
+        margin: 0;
+        background: none;
+        box-shadow: none;
+        color: #6b4a2a
+    }
+
+    #auth .tabs [aria-pressed=true] {
+        background: #fffaf0;
+        color: #6b1f12;
+        box-shadow: 0 2px 5px #0005
+    }
+
+    #auth label {
+        display: block;
+        text-align: left;
+        font-weight: 700;
+        margin-top: 8px
+    }
+
+    #auth input {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        margin: 4px 0 0;
+        padding: 11px 12px;
+        border: 1px solid #9a7748;
+        background: #fffdf7;
+        box-shadow: inset 0 3px 6px #0003
+    }
+
+    #auth input:focus {
+        outline: 3px solid #d99a20
+    }
+
+    #auth .eye {
+        background: none;
+        box-shadow: none;
+        color: #6b4a2a;
+        padding: 4px;
+        margin: 2px 0;
+        float: right
+    }
+
+    #auth #go2 {
+        clear: both;
+        display: block;
+        width: 100%;
+        margin: 8px 0 0;
+        padding: 13px;
+        background: linear-gradient(#c8402c, #8e1f14);
+        box-shadow: 0 5px 0 #56100a, 0 9px 14px #0006;
+        font-size: 17px
+    }
+
+    #auth #err {
+        color: #9b1c10;
+        font-weight: 700;
+        min-height: 1.3em;
+        margin: 10px 0 0
+    }
+
+    #auth .shake {
+        animation: shake .4s
+    }
+
+    @keyframes lid {
+        from {
+            opacity: 0;
+            transform: translateY(60px) rotateX(35deg)
+        }
+    }
+
+    @keyframes toss {
+
+        0%,
+        55%,
+        100% {
+            transform: none
+        }
+
+        30% {
+            transform: translateY(-14px) rotate(180deg)
+        }
+    }
+
+    @keyframes shake {
+        25% {
+            transform: translateX(-9px)
+        }
+
+        75% {
+            transform: translateX(9px)
+        }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+        #auth * {
+            animation: none !important
+        }
+    }
+
+    #auth.reg {
+        background: radial-gradient(ellipse at 50% 35%, #b8ffd92b, #0000 55%), repeating-linear-gradient(91deg, #0000 0 38px, #0003 39px 41px, #ffffff0a 42px 70px), linear-gradient(#17503c, #07241b)
+    }
+
+    #auth.reg .paper {
+        background: radial-gradient(#fbfffc, #cfe8d6);
+        color: #103a2a
+    }
+
+    #auth.reg h1,
+    #auth.reg .tabs [aria-pressed=true] {
+        color: #0c5a3c
+    }
+
+    #auth.reg input {
+        border-color: #4f8a70
+    }
+
+    #auth.reg input:focus {
+        outline-color: #1f9d6b
+    }
+
+    #auth.reg #go2 {
+        background: linear-gradient(#22a56e, #0c6b45);
+        box-shadow: 0 5px 0 #06432b, 0 9px 14px #0006
+    }
+
+    #auth.reg .d {
+        width: 30px;
+        height: 48px;
+        border-radius: 0;
+        background: linear-gradient(135deg, #6ff0b4, #0c6b45);
+        box-shadow: none;
+        clip-path: polygon(32% 0, 68% 0, 82% 14%, 82% 28%, 64% 44%, 100% 100%, 0 100%, 36% 44%, 18% 28%, 18% 14%);
+        animation: hop 1s ease-in-out infinite
+    }
+
+    @keyframes hop {
+
+        0%,
+        100% {
+            transform: scale(1.12, .88)
+        }
+
+        45% {
+            transform: translateY(-16px)
+        }
+    }
+
+    body {
+        background: repeating-linear-gradient(91deg, #0000 0 38px, #0003 39px 41px, #ffffff0a 42px 70px), linear-gradient(#5a321b, #2a140a);
+        background-attachment: fixed
+    }
+
+    #home .ribbon,
+    #pick .ribbon {
+        background: radial-gradient(#fffaf0, #ecd9b0);
+        border: 8px solid #a8682f;
+        border-radius: 18px;
+        box-shadow: 0 8px 0 #5c3414, 0 18px 26px #0008;
+        animation: drop .8s cubic-bezier(.2, .8, .3, 1.4)
+    }
+
+    #home .ribbon h1,
+    #pick .ribbon h1 {
+        color: #6b1f12;
+        text-shadow: 0 1px 0 #fff
+    }
+
+    #home .mode,
+    #pick .count {
+        border: 5px solid #a8682f;
+        box-shadow: 0 6px 0 #5c3414, 0 12px 18px #0007;
+        animation: drop .7s backwards
+    }
+
+    #home .mode:nth-child(2),
+    #pick .count:nth-child(2) {
+        animation-delay: .12s
+    }
+
+    #home .mode:nth-child(3),
+    #pick .count:nth-child(3) {
+        animation-delay: .24s
+    }
+
+    #home .crest .pw {
+        animation: bob 1.6s ease-in-out infinite
+    }
+
+    #home .crest .pw:nth-child(even) {
+        animation-delay: .3s
+    }
+
+    @keyframes drop {
+        from {
+            opacity: 0;
+            transform: translateY(-40px)
+        }
+    }
+
+    @keyframes bob {
+        50% {
+            transform: translateY(-12px)
+        }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+
+        #home *,
+        #pick * {
+            animation: none !important
+        }
+    }
+
+    .seat {
+        margin: 8px 0;
+        padding: 8px;
+        border-radius: 16px;
+        background: radial-gradient(#fffaf0, #ecd9b0)
+    }
+
+    .seat .tok {
+        width: 52px;
+        height: 62px;
+        margin: 2px;
+        padding: 4px;
+        background: none;
+        box-shadow: none;
+        border: 3px solid #0000;
+        border-radius: 14px
+    }
+
+    .seat .tok svg {
+        width: 100%;
+        height: 100%;
+        transform: none;
+        filter: none
+    }
+
+    .seat .tok[aria-pressed=true] {
+        border-color: #6b1f12;
+        background: #fff;
+        transform: translateY(-4px);
+        box-shadow: 0 6px 8px #0005
+    }
+
+    .rules {
+        display: block;
+        text-align: left;
+        max-height: 60dvh;
+        overflow: auto
+    }
+
+    .rules b {
+        display: block;
+        margin: 10px 0 2px;
+        color: #6b1f12
+    }
+
+    .rules .rt {
+        font-size: 20px;
+        margin-top: 0
+    }
+
+    .rules span {
+        display: list-item;
+        margin-left: 18px;
+        line-height: 1.4
+    }
+
+    #key {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px 8px;
+        margin-top: 8px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: #0006;
+        font-size: 13px
+    }
+
+    #stage {
+        position: relative
+    }
+
+    #turnbox {
+        position: absolute;
+        translate: -50% -50%;
+        width: 66px;
+        height: 66px;
+        display: grid;
+        place-items: center;
+        border-radius: 16px;
+        box-shadow: 0 0 18px 5px var(--glow);
+        background: #000a
+    }
+
+    #turnbox #die {
+        margin: 0
+    }
+
+    #turnbox #roll {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        padding: 0;
+        background: none;
+        box-shadow: none;
+        font-size: 0;
+        opacity: 1;
+        cursor: pointer
+    }
+
+    .glow {
+        fill: none;
+        stroke-width: 18;
+        animation: lamp 1.2s ease-in-out infinite;
+        pointer-events: none
+    }
+
+    @keyframes lamp {
+        50% {
+            opacity: .25;
+            stroke-width: 30
+        }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+        .glow {
+            animation: none
+        }
+    }
+
+    .lock {
+        transform-box: fill-box;
+        transform-origin: 50% 0;
+        animation: swing 1.6s ease-in-out infinite
+    }
+
+    @keyframes swing {
+        20% {
+            transform: rotate(16deg)
+        }
+
+        40% {
+            transform: rotate(-12deg)
+        }
+
+        60% {
+            transform: rotate(6deg)
+        }
+
+        80%,
+        100% {
+            transform: none
+        }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+        .lock {
+            animation: none
+        }
+    }
+
+    #stage {
+        padding: 18px 0
+    }
+
+    #stage #ps {
+        display: block;
+        position: absolute;
+        inset: 0;
+        pointer-events: none
+    }
+
+    #stage #ps .p {
+        position: absolute;
+        translate: -50% -50%;
+        margin: 0;
+        white-space: nowrap;
+        font-size: clamp(10px, 2.6vw, 14px);
+        border-left-width: 10px;
+        border-style: solid;
+        border-width: 0 0 0 10px
+    }
+
+    #stage #ps .p.on {
+        outline: 3px solid #f5b301
+    }
+
+    #log {
+        display: none
+    }
+
+    #toast {
+        position: fixed;
+        top: calc(8px + env(safe-area-inset-top, 0px));
+        left: 50%;
+        translate: -50% 0;
+        z-index: 20;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        pointer-events: none;
+        width: 92vw
+    }
+
+    #toast div {
+        background: #17142e;
+        color: #fff;
+        border: 2px solid #c9b8ff;
+        border-radius: 30px;
+        padding: 8px 18px;
+        font-weight: 700;
+        box-shadow: 0 8px 18px #0008;
+        animation: popin .35s cubic-bezier(.2, .9, .3, 1.6)
+    }
+
+    @keyframes popin {
+        from {
+            opacity: 0;
+            transform: translateY(-30px) scale(.7)
+        }
+    }
+
+    .hover {
+        animation: hoverp .7s ease-in-out infinite alternate
+    }
+
+    @keyframes hoverp {
+        to {
+            transform: translateY(-9px)
+        }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+
+        #toast div,
+        .hover {
+            animation: none
+        }
+    }
+</style>
+<section id="auth" class="scr" hidden>
+    <div class="box">
+        <div class="paper">
+            <div class="dice" aria-hidden="true"><i class="d"></i><i class="d"></i></div>
+            <h1>Rollstead</h1>
+            <p id="sub">Your seat at the table is waiting.</p>
+            <div class="tabs"><button type="button" data-t="login" aria-pressed="true">Log in</button><button
+                    type="button" data-t="register" aria-pressed="false">Create account</button></div>
+            <form id="af"><label>Username<input id="un" maxlength="10" autocomplete="username"
+                        required></label><label>Password<input id="pw" type="password" autocomplete="current-password"
+                        required></label><label id="c2" hidden>Confirm password<input id="pw2" type="password"
+                        autocomplete="new-password"></label>
+                <button type="button" class="eye" id="eye">Show password</button><button id="go2">Log in</button>
+            </form>
+            <p id="err" role="alert"></p>
+        </div>
+    </div>
+</section>
+<section id="home" class="scr">
+    <div class="top"><span id="who">Race, buy, bargain</span><button id="out" hidden>Log out</button></div>
+    <div class="crest"><svg viewBox="0 0 40 50" class="pw">
+            <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+            <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#e0367a" />
+            <circle cx="20" cy="12" r="10" fill="#e0367a" />
+            <circle cx="16" cy="9" r="3" fill="#fff9" />
+        </svg><svg viewBox="0 0 40 50" class="pw">
+            <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+            <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#0fb5ae" />
+            <circle cx="20" cy="12" r="10" fill="#0fb5ae" />
+            <circle cx="16" cy="9" r="3" fill="#fff9" />
+        </svg>
+        <div class="cube"><b></b><b></b><b></b><b></b><b></b></div><svg viewBox="0 0 40 50" class="pw">
+            <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+            <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#f07b16" />
+            <circle cx="20" cy="12" r="10" fill="#f07b16" />
+            <circle cx="16" cy="9" r="3" fill="#fff9" />
+        </svg><svg viewBox="0 0 40 50" class="pw">
+            <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+            <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#5b5ff0" />
+            <circle cx="20" cy="12" r="10" fill="#5b5ff0" />
+            <circle cx="16" cy="9" r="3" fill="#fff9" />
+        </svg>
+    </div>
+    <div class="ribbon">
+        <h1>Rollstead</h1>
+    </div>
+    <div class="modes"><button class="mode m1" data-m="bot"><svg viewBox="0 0 40 50" class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#fff" />
+                <circle cx="20" cy="12" r="10" fill="#fff" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><b>Computer</b></button><button class="mode m2" data-m="local"><svg viewBox="0 0 40 50" class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#fff" />
+                <circle cx="20" cy="12" r="10" fill="#fff" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><svg viewBox="0 0 40 50" class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#fff" />
+                <circle cx="20" cy="12" r="10" fill="#fff" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><b>Pass and play</b></button><button class="mode m3" data-m="online"><svg viewBox="0 0 40 50"
+                class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#fff" />
+                <circle cx="20" cy="12" r="10" fill="#fff" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><svg viewBox="0 0 40 50" class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#fff" />
+                <circle cx="20" cy="12" r="10" fill="#fff" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><svg viewBox="0 0 40 50" class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#fff" />
+                <circle cx="20" cy="12" r="10" fill="#fff" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><b>Online with friends</b></button></div>
+    <button id="resume" class="big" hidden>Resume game</button>
+    <div class="dock"><button id="how">How to play</button><button id="snd">Sound: on</button></div>
+</section>
+<section id="pick" class="scr" hidden>
+    <div class="ribbon">
+        <h1>Players</h1>
+    </div>
+    <div class="counts"><button class="count" data-n="2"><svg viewBox="0 0 40 50" class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#e0367a" />
+                <circle cx="20" cy="12" r="10" fill="#e0367a" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><svg viewBox="0 0 40 50" class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#0fb5ae" />
+                <circle cx="20" cy="12" r="10" fill="#0fb5ae" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><span>2 players</span></button><button class="count" data-n="3"><svg viewBox="0 0 40 50" class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#e0367a" />
+                <circle cx="20" cy="12" r="10" fill="#e0367a" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><svg viewBox="0 0 40 50" class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#0fb5ae" />
+                <circle cx="20" cy="12" r="10" fill="#0fb5ae" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><svg viewBox="0 0 40 50" class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#f07b16" />
+                <circle cx="20" cy="12" r="10" fill="#f07b16" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><span>3 players</span></button><button class="count" data-n="4"><svg viewBox="0 0 40 50" class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#e0367a" />
+                <circle cx="20" cy="12" r="10" fill="#e0367a" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><svg viewBox="0 0 40 50" class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#0fb5ae" />
+                <circle cx="20" cy="12" r="10" fill="#0fb5ae" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><svg viewBox="0 0 40 50" class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#f07b16" />
+                <circle cx="20" cy="12" r="10" fill="#f07b16" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><svg viewBox="0 0 40 50" class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#5b5ff0" />
+                <circle cx="20" cy="12" r="10" fill="#5b5ff0" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><span>4 players</span></button><button class="count" data-n="5"><svg viewBox="0 0 40 50" class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#e0367a" />
+                <circle cx="20" cy="12" r="10" fill="#e0367a" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><svg viewBox="0 0 40 50" class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#0fb5ae" />
+                <circle cx="20" cy="12" r="10" fill="#0fb5ae" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><svg viewBox="0 0 40 50" class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#f07b16" />
+                <circle cx="20" cy="12" r="10" fill="#f07b16" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><svg viewBox="0 0 40 50" class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#5b5ff0" />
+                <circle cx="20" cy="12" r="10" fill="#5b5ff0" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><svg viewBox="0 0 40 50" class="pw">
+                <ellipse cx="20" cy="45" rx="15" ry="4" fill="#0005" />
+                <path d="M6 43Q17 30 15 17H25Q23 30 34 43Q20 50 6 43Z" fill="#8ab32a" />
+                <circle cx="20" cy="12" r="10" fill="#8ab32a" />
+                <circle cx="16" cy="9" r="3" fill="#fff9" />
+            </svg><span>5 players</span></button></div>
+    <div id="names"></div>
+    <div id="net" hidden><input id="code" placeholder="Room code" maxlength="4"><button id="join">Join room</button>
+        <p id="lobby">Or tap a number above to create a room.</p>
+    </div><button id="go" class="big" hidden>Start game</button><button onclick="location.reload()">Back</button>
+</section>
+<main hidden>
+    <header><b>Rollstead</b><button onclick="location.reload()">Menu</button></header>
+    <div id="stage"><svg id="b"></svg></div>
+    <aside id="side"></aside>
+</main>
+<dialog id="dlg"></dialog>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms));
+    const COL = ['#e0367a', '#0fb5ae', '#f07b16', '#5b5ff0', '#8ab32a'], NAME = ['Rose', 'Teal', 'Copper', 'Indigo', 'Lime'];
+    const PRICE = { 1: 200, 2: 250, 5: 350, 7: 400, 8: 450, 12: 600 };
+    const Fortune = { 2: ['Birthday: collect ₹50 from each', 0, 50], 3: ['Go to jail', 'J'], 4: ['Contest prize', 250], 5: ['School fees', -200], 6: ['Tax refund', 200], 7: ['Passport renewal', -150], 8: ['Party: collect ₹30 from each', 0, 30], 9: ['Repairs: ₹50 per building', 'R'], 10: ['Share interest', 150], 11: ['Insurance', -150], 12: ['Stock sale', 300] };
+    const CH = { 2: ['Share loss', -200], 3: ['Lottery', 250], 4: ['Driving fine', -100], 5: ['Crossword prize', 100], 6: ['House repair', -150], 7: ['Festival: collect ₹50 from each', 0, 50], 8: ['Godown fire', -300], 9: ['Jackpot', 200], 10: ['Go to jail', 'J'], 11: ['Export award', 150], 12: ['Car repair', -50] };
+    let N, S, L, P, V, sq, own = {}, turn = 0, sixes = 0, busy = false, over = false, movable = [], pick;
+
+    function say(t) { if (role === 'host') io_.emit('say', t); const d = document.createElement('div'); d.textContent = t; $('#log').prepend(d); const n = d.cloneNode(true); let box = $('#toast'); if (!box) { box = document.createElement('div'); box.id = 'toast'; box.setAttribute('role', 'status'); document.body.append(box) } box.append(n); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => n.remove(), 2800) }
+    function ask(msg, opts, inputs = []) {
+        return new Promise(res => {
+            const d = $('#dlg');
+            d.innerHTML = `<p>${msg}</p>${inputs.map((l, i) => `<label>${l} <input type="number" min="0" id="i${i}"></label><br>`).join('')}${opts.map((o, i) => `<button data-i="${i}">${o}</button>`).join('')}`;
+            d.onclick = e => { const i = e.target.dataset.i; if (i === undefined) return; const v = inputs.map((_, k) => Math.max(0, Math.floor(+$('#i' + k).value || 0))); d.close(); res({ i: +i, v }) };
+            d.oncancel = e => e.preventDefault(); d.showModal()
+        })
+    }
+
+    const C = 1000 / 15, RED = [[1, 6], [2, 6], [3, 6], [4, 6], [5, 6], [6, 5], [6, 4], [6, 3], [6, 2], [6, 1], [6, 0], [7, 0], [8, 0]];
+    function cell([x, y], s) { for (let i = 0; i < s; i++) [x, y] = [14 - y, x]; return [(x + .5) * C, (y + .5) * C] }
+    const laneXY = (s, j) => { if (S === 4) return cell([j, 7], s); const q = sq[s * 13], f = j / 7; return [q.x + (500 - q.x) * f, q.y + (500 - q.y) * f] };
+    const yardXY = (s, k) => { if (S === 4) { const [x, y] = cell([2.5, 2.5], s); return [x + (x < 500 ? 60 : -60) + (k % 2 ? 60 : -60), y + (k >> 1 ? 70 : -70)] } const q = sq[s * 13 + 6]; const cx = 500 + (q.x - 500) * .62; return [cx + (cx <= 505 ? 40 : -40) + (k % 2) * 60 - 30, 500 + (q.y - 500) * .62 + (k >> 1) * 84 - 42] };
+    let mode = 'local', role = 'local', me = 0, io_, bots = new Set(), die_ = 1;
+    function askP(p, msg, opts, inputs = [], auto = { i: 0, v: [0] }) {
+        if (bots.has(p.i)) return wait(500).then(() => auto);
+        if (role === 'host' && p.i !== me) return new Promise(r => io_.emit('ask', p.i, { msg, opts, inputs }, a => r(a || auto))); return ask(msg, opts, inputs)
+    }
+    function face(d) { const e = $('#die'); if (e) e.style.transform = 'rotateX(-14deg) rotateY(14deg) ' + ['', 'rotateY(0deg)', 'rotateY(-90deg)', 'rotateX(-90deg)', 'rotateX(90deg)', 'rotateY(90deg)', 'rotateY(180deg)'][d] }
+    function start(n) {
+        N = n; S = n === 5 ? 5 : 4; L = S * 13;
+        P = [...Array(n)].map((_, i) => ({ i, side: n === 2 ? i * 2 : i, cash: 3000, out: false, t: [-1, -1, -1, -1] }));
+        V = [...Array(S)].map((_, k) => { const a = (k / S) * 2 * Math.PI - Math.PI / 2 - Math.PI / S; return [500 + 470 * Math.cos(a), 500 + 470 * Math.sin(a)] });
+        sq = [...Array(L)].map((_, k) => {
+            const s = Math.floor(k / 13), o = k % 13, a = V[s], b = V[(s + 1) % S], f = (o + .5) / 13;
+            const g = S === 4 ? cell(RED[o], s) : null; return { s, o, x: g ? g[0] : a[0] + (b[0] - a[0]) * f, y: g ? g[1] : a[1] + (b[1] - a[1]) * f, price: PRICE[o], name: PRICE[o] ? 'plot ' + (s * 6 + Object.keys(PRICE).indexOf('' + o) + 1) : '' }
+        });
+        const FT = ['', 'rotateY(180deg)', 'rotateY(90deg)', 'rotateY(-90deg)', 'rotateX(90deg)', 'rotateX(-90deg)'], order = [1, 6, 2, 5, 3, 4], PIP = [[], [5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]];
+        const faces = order.map((n, f) => `<i style="transform:${FT[f]} translateZ(28px)">${PIP[n].map(c => `<b style="grid-area:${Math.ceil(c / 3)}/${(c - 1) % 3 + 1}"></b>`).join('')}</i>`).join('');
+        $('#home').hidden = $('#pick').hidden = true; $('main').hidden = false;
+        $('#stage>#ps')?.remove(); $('#side').innerHTML = `<div id="ps"></div><span id="die">${faces}</span> <button id="roll">Roll die</button><div id="msg"></div><div id="log"></div><div id="key"><span>➡ Start (safe)</span><span>🛡 Shield: pay ₹200</span><span>♦ Chance</span><span>◎ Fortune</span><span>🔒 Jail</span></div>`;
+        $('#turnbox')?.remove(); const tb = document.createElement('div'); tb.id = 'turnbox'; tb.append($('#die'), $('#roll')); $('#stage').append(tb, $('#ps'));
+        $('#roll').onclick = () => role === 'guest' ? io_.emit('act', {}) : roll(); draw()
+    }
+
+    const player = s => P.find(p => p.side === s && !p.out);
+    const startOf = p => p.side * 13;
+    function pos(p, k) { const v = p.t[k]; if (v < 0) return yardXY(p.side, k); if (v < L) { const q = sq[(startOf(p) + v) % L]; return [q.x, q.y] } return laneXY(p.side, v - L + 1) }
+    const lock = (x, y, z) => `<g transform="translate(${x} ${y}) scale(${z})"><g class="lock" style="animation-delay:-${performance.now() % 1600 | 0}ms"><path d="M-12 -4v-9a12 12 0 0 1 24 0v9" fill="none" stroke="#eee" stroke-width="7"/><rect x="-20" y="-6" width="40" height="30" rx="7" fill="url(#gold)" stroke="#0d0a20" stroke-width="3"/><circle cy="7" r="5" fill="#0d0a20"/><path d="M0 9v8" stroke="#0d0a20" stroke-width="4"/></g></g>`;
+    function place() {
+        const box = $('#stage').getBoundingClientRect(); document.querySelectorAll('#ps .p').forEach(c => { const a = $('#tag' + c.dataset.i); if (!a) return; const r = a.getBoundingClientRect(), half = c.offsetWidth / 2; c.style.left = Math.max(half, Math.min(box.width - half, r.x + r.width / 2 - box.x)) + 'px'; c.style.top = r.y + r.height / 2 - box.y + 'px' });
+        const a = $('#spot'), t = $('#turnbox'); if (!a || !t) return; const r = a.getBoundingClientRect(), o = $('#stage').getBoundingClientRect(); t.style.left = r.x + r.width / 2 - o.x + 'px'; t.style.top = r.y + r.height / 2 - o.y + 'px'; t.style.scale = Math.min(1, o.width / 620)
+    }
+    addEventListener('resize', place);
+    const rent = i => { const o = own[i], set = Object.keys(own).filter(k => own[k].p === o.p && sq[k].s === sq[i].s).length; return sq[i].price * [.2, .5, 1][o.level] * (set >= 3 ? 2 : 1) };
+    const EM = ['★', '☾', '♥', '⚡', '♣'];
+    function draw() {
+        const poly = (c, w, f = c, dy = 0) => `<polygon points="${V.map(v => v[0] + ',' + (v[1] + dy))}" fill="${f}" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`;
+        let h = `<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b0"/><stop offset=".5" stop-color="#d4a53a"/><stop offset="1" stop-color="#8a6216"/></linearGradient><linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f4f1ff"/><stop offset="1" stop-color="#cbc4ee"/></linearGradient><filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".004 .09" numOctaves="4" seed="7"/><feColorMatrix values="0 0 0 0 .18 0 0 0 0 .08 0 0 0 0 .02 0 0 0 1.6 -.5"/><feComposite in2="SourceGraphic" operator="in"/></filter><linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5b4a8f"/><stop offset=".5" stop-color="#221a45"/><stop offset="1" stop-color="#4a3a7a"/></linearGradient><radialGradient id="felt"><stop stop-color="#24c98b"/><stop offset="1" stop-color="#066b53"/></radialGradient>${COL.map((c, i) => `<radialGradient id="g${i}" cx=".35" cy=".3" r=".8"><stop stop-color="#fff"/><stop offset=".3" stop-color="${c}"/><stop offset="1" stop-color="#1a1208"/></radialGradient>`).join('')}</defs>`;
+        if (S === 5) h += poly('#0d0a20', 122, '#0d0a20', 20) + poly('url(#wood)', 122) + poly('#d9b45a', 92) + poly('#f7efdc', 84, 'url(#felt)');
+        else {
+            h += '<rect x="-34" y="-14" width="1068" height="1068" rx="34" fill="#0d0a20"/><rect x="-34" y="-34" width="1068" height="1068" rx="34" fill="url(#wood)"/><rect x="-34" y="-34" width="1068" height="1068" rx="34" filter="url(#grain)"/><g fill="url(#gold)"><circle cx="-20" cy="-20" r="9"/><circle cx="1020" cy="-20" r="9"/><circle cx="-20" cy="1020" r="9"/><circle cx="1020" cy="1020" r="9"/></g><rect x="-6" y="-6" width="1012" height="1012" fill="#17142e" stroke="#c9b8ff" stroke-width="6"/>';
+            for (let s = 0; s < 4; s++) {
+                const [x, y] = cell([2.5, 2.5], s); const dir = x < 500 ? 1 : -1; h += `<rect x="${x - 3 * C}" y="${y - 3 * C}" width="${6 * C}" height="${6 * C}" fill="${COL[s]}" stroke="#4a3418" stroke-width="3"/><rect x="${x + dir * 60 - 120}" y="${y - 2 * C}" width="240" height="${4 * C}" rx="60" fill="#221e44"/>`;
+                for (let k = 0; k < 4; k++)h += `<circle cx="${x + dir * 60 + (k % 2 ? 60 : -60)}" cy="${y + (k >> 1 ? 70 : -70)}" r="34" fill="${COL[s]}" opacity=".45"/>`;
+                if (!P.some(p => p.side === s && p.t.some(v => v >= 0))) h += lock(x, y + 2.5 * C, 1.1);
+                for (let j = 1; j <= 5; j++) { const [a, b] = cell([j, 7], s); h += `<rect x="${a - C / 2}" y="${b - C / 2}" width="${C}" height="${C}" fill="${COL[s]}" stroke="#4a3418"/>` }
+                const c = [[400, 400], [600, 400], [600, 600], [400, 600]]; h += `<polygon points="${c[(s + 3) % 4]} ${c[s]} 500,500" fill="${COL[s]}" stroke="#f7efdc" stroke-width="4"/>`
+            }
+        }
+        const len = Math.hypot(V[1][0] - V[0][0], V[1][1] - V[0][1]) / 13, w = len - 3;
+        sq.forEach((q, k) => {
+            const flat = S === 4, W = flat ? C : w, H = flat ? C : 78, o = own[k], pl = flat ? {} : P.find(p => p.side === q.s), a = V[q.s], b = V[(q.s + 1) % S]; let r = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; if (r > 91 || r < -91) r += 180; if (flat) r = 0;
+            const col = pl ? COL[q.s] : '#b9ad92', special = q.o === 0 || q.o === 6;
+            let g = `<rect x="${-W / 2}" y="${-H / 2}" width="${W}" height="${H}" rx="3" fill="${special && pl ? col : 'url(#ivory)'}" stroke="#4a3418" stroke-width="1.5"/>`;
+            const t = (y, z, v, c = '#24180a') => `<text y="${y}" font-size="${z}" style="fill:${c}">${v}</text>`;
+            if (q.price) {
+                if (o) g += `<rect x="${-W / 2}" y="${-H / 2}" width="${W}" height="${H}" rx="3" fill="${COL[o.p.side]}" stroke="#fff" stroke-width="4"/>`;
+                if (o && o.level) { const c = o.level > 1 ? '#c92a2a' : '#2b8a3e'; g += `<path d="M-13 2V-12L0 -22L13 -12V2Z" fill="${c}" stroke="#222"/><path d="M13 -12l7-4v14l-7 4Z" fill="#0007"/>` + (o.level > 1 ? '<path d="M-6 -12h4v5h-4zM2 -12h4v5h-4z" fill="#fff"/>' : '<path d="M-3 2v-9h6v9z" fill="#fff"/>') } g += o ? t(19, 14, '₹' + rent(k), '#fff') : t(o ? 19 : 4, 17, '₹' + q.price, '#2b2350')
+            }
+            else if (q.o === 0) g += '<path d="M-14 -9H2V-18L18 0L2 18V9H-14Z" fill="#fff"/>'; else if (q.o === 6) g += '<path d="M0 -20L17 -13Q16 11 0 21Q-16 11 -17 -13Z" fill="url(#gold)" stroke="#6b4a12" stroke-width="2"/>'; else if (q.o === 3) g += '<path d="M0 -20L16 0L0 20L-16 0Z" fill="#6741d9" stroke="#d9b45a" stroke-width="3"/><path d="M0 -20L5 0L0 20L-5 0Z" fill="#fff5"/>'; else if (q.o === 9) g += '<circle r="17" fill="url(#gold)" stroke="#6b4a12" stroke-width="2"/><circle r="10" fill="none" stroke="#6b4a12" stroke-width="2"/>'; else g += t(2, 30, '✿', '#2f9e6e');
+            g += `<rect x="${-W / 2 + 2}" y="${-H / 2 + 2}" width="${W - 4}" height="${H * .4}" rx="3" fill="#fff" opacity=".25"/>`; h += `<g transform="translate(${q.x} ${q.y}) rotate(${r})">${g}</g>`
+        });
+        if (S === 5) P.forEach(p => {
+            const q = sq[startOf(p)], y = sq[startOf(p) + 6], c = COL[p.side];
+            for (let j = 1; j <= 5; j++) { const f = j / 7; h += `<circle cx="${q.x + (500 - q.x) * f}" cy="${q.y + (500 - q.y) * f}" r="17" fill="${c}" stroke="#f7efdc" stroke-width="3"/>` }
+            const yx = 500 + (y.x - 500) * .62, yy = 500 + (y.y - 500) * .62; h += `<circle cx="${yx}" cy="${yy}" r="110" fill="${c}" stroke="#d9b45a" stroke-width="6"/>`;
+            for (let k = 0; k < 4; k++)h += `<circle cx="${yx + (yx <= 505 ? 40 : -40) + (k % 2) * 60 - 30}" cy="${yy + (k >> 1) * 84 - 42}" r="13" fill="#f7efdc"/>`; if (p.t.every(v => v < 0)) h += lock(yx, yy + 56, .7)
+        });
+        h += '<circle cx="500" cy="506" r="62" fill="#0d0a20"/><circle cx="500" cy="500" r="62" fill="url(#wood)" stroke="#d9b45a" stroke-width="7"/><text x="500" y="500" font-size="46" style="fill:#ffe08a">♛</text>';
+        if (S === 4) for (let t = 0; t < 4; t++) { const [x, y] = cell([2.5, 2.5], t); h += `<path d="M${x - 3 * C} ${y - 3 * C}h${6 * C}v${2 * C}Q${x} ${y - C / 2} ${x - 3 * C} ${y}Z" fill="#fff" opacity=".16" pointer-events="none"/>` } const side = P[turn].side, lit = COL[side], [gx, gy] = S === 4 ? cell([2.5, 2.5], side) : [sq[side * 13 + 6].x, sq[side * 13 + 6].y].map(v => 500 + (v - 500) * .62), late = `style="stroke:${lit};animation-delay:-${performance.now() % 1200 | 0}ms"`;
+        h += S === 4 ? `<rect class="glow" ${late} x="${gx - 3 * C}" y="${gy - 3 * C}" width="${6 * C}" height="${6 * C}" rx="14"/>` : `<circle class="glow" ${late} cx="${gx}" cy="${gy}" r="118"/>`; h += `<circle id="spot" cx="${gx + (gx <= 505 ? -1 : 1) * (S === 4 ? 135 : 58)}" cy="${gy}" r="2" fill="none"/>`;
+        const tb = $('#turnbox'); tb.style.setProperty('--glow', lit); $('#b').style.filter = `drop-shadow(0 0 20px ${lit}) drop-shadow(0 24px 16px #000a)`;
+        P.flatMap(p => p.out ? [] : p.t.map((v, k) => { let [x, y] = pos(p, k); if (v >= 0) { x += (k % 2) * 12 - 6; y += (k >> 1) * 12 - 6 } return { p, k, x, y } })).sort((a, b) => a.y - b.y).forEach(({ p, k, x, y }) => {
+            const go = p.i === turn && movable.includes(k), f = `url(#g${p.side})`;
+            h += `<g ${go ? `data-k="${k}" style="cursor:pointer"` : ''}><ellipse cx="${x}" cy="${y + 9}" rx="18" ry="8" fill="${COL[p.side]}" stroke="url(#gold)" stroke-width="3" ${go ? 'class="go"' : ''}/><g ${go ? 'class="hover"' : ''}><path d="M${x} ${y - 44}L${x + 15} ${y - 22}L${x} ${y + 8}L${x - 15} ${y - 22}Z" fill="${f}" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><path d="M${x} ${y - 44}L${x - 15} ${y - 22}L${x} ${y + 8}Z" fill="#fff" opacity=".25"/><text x="${x}" y="${y - 21}" font-size="17" style="fill:#fff">${EM[p.side]}</text></g></g>`
+        });
+        $('#b').setAttribute('viewBox', S === 4 ? '-40 -40 1080 1100' : '-60 -60 1120 1130'); $('#b').innerHTML = h + P.map(p => { const s = p.side, [x, y] = S === 4 ? cell([2.5, 2.5], s) : [sq[s * 13 + 6].x, sq[s * 13 + 6].y].map(v => 500 + (v - 500) * .62), d = S === 4 ? 3 * C + 18 : 112; return `<circle id="tag${p.i}" cx="${x}" cy="${y < 500 ? y - d : y + d}" r="2" fill="none"/>` }).join('');
+        $('#ps').innerHTML = P.map(p => `<div data-i="${p.i}" class="p ${p.i === turn ? 'on' : ''}" style="border-color:${COL[p.side]}">${NAME[p.side]}: ${p.out ? 'out' : `₹${p.cash}, home ${p.t.filter(v => v === L + 5).length}/4`}</div>`).join('');
+        place();
+        $('#roll').disabled = busy || over || bots.has(turn) || (role !== 'local' && turn !== me);
+        if (role === 'host') io_.emit('state', { N, P, turn, movable, die_, busy, over, NAME, own: Object.entries(own).map(([k, o]) => [k, o.p.i, o.level]) })
+    }
+    $('#b').onclick = e => { const g = e.target.closest('[data-k]'); if (g && role === 'guest') { io_.emit('act', { k: +g.dataset.k }) } else if (g && pick && !bots.has(turn) && (role === 'local' || turn === me)) { const f = pick; pick = null; f(+g.dataset.k) } };
+
+    function charge(p, amt, to) {
+        const mine = () => Object.entries(own).filter(e => e[1].p === p).sort((a, b) => sq[b[0]].price - sq[a[0]].price);
+        while (p.cash < amt && mine().length) { const [k, o] = mine()[0]; p.cash += (sq[k].price + [0, 150, 450][o.level]) / 2; delete own[k]; say(`${NAME[p.side]} sold ${sq[k].name} at half price`) }
+        const paid = Math.min(amt, p.cash); p.cash -= paid; if (to) to.cash += paid;
+        if (paid < amt) { p.out = true; say(NAME[p.side] + ' is bankrupt') }
+    }
+
+    async function roll() {
+        if (busy || over) return; busy = true; const p = P[turn], die = $('#die');
+        die.style.transform = `rotateX(${720 * Math.random() | 0}deg) rotateY(720deg)`; draw(); await wait(350); beep(); const d = die_ = 1 + Math.random() * 6 | 0; face(d); draw(); await wait(600); sixes = d === 6 ? sixes + 1 : 0;
+        if (sixes === 3) { say('Three 6s: turn cancelled'); return next(false) }
+        movable = [0, 1, 2, 3].filter(k => { const v = p.t[k]; return v < 0 ? d === 6 && p.cash >= 100 : v + d <= L + 5 });
+        if (!movable.length) { say(`${NAME[p.side]} rolled ${d}: no move`); await wait(500); return next(d === 6) }
+        let k = movable[0];
+        if (movable.length > 1) {
+            $('#msg').textContent = `Rolled ${d}. Tap a glowing token.`; draw(); if (bots.has(turn)) {
+                await wait(600); const score = k => {
+                    const v = p.t[k]; if (v < 0) return 500; const t = v + d; if (t === L + 5) return 1000; if (t >= L) return 300 + v; const i = (startOf(p) + t) % L, q = sq[i];
+                    return (q.o && q.o !== 6 && P.some(x => x !== p && !x.out && x.t.some(u => u >= 0 && u < L && (startOf(x) + u) % L === i)) ? 800 : 0) + v - (q.o === 6 && player(q.s) && q.s !== p.side ? 200 : 0)
+                }; k = movable.reduce((a, b) => score(b) > score(a) ? b : a)
+            } else k = await new Promise(r => pick = r)
+        }
+        movable = []; $('#msg').textContent = '';
+        if (p.t[k] < 0) { p.cash -= 100; p.t[k] = 0; say(NAME[p.side] + ' paid ₹100 to leave jail') }
+        else {
+            for (let j = 0; j < d; j++) { p.t[k]++; draw(); await wait(160) }
+            if (p.t[k] === L + 5) { p.cash += 100; say(NAME[p.side] + ' token reached home: +₹100') }
+            else if (p.t[k] < L) await land(p, k)
+        }
+        next(d === 6)
+    }
+
+    async function land(p, k) {
+        const i = (startOf(p) + p.t[k]) % L, q = sq[i], me = NAME[p.side]; draw();
+        if (q.o === 6) { const o = player(q.s); if (o && o !== p) { say(`${me} pays ₹200 safe-block rent to ${NAME[o.side]}`); charge(p, 200, o) } return }
+        if (q.o === 0) return;
+        for (const v of P.filter(x => x !== p && !x.out)) for (let j = 0; j < 4; j++) {
+            if (v.t[j] < 0 || v.t[j] >= L || (startOf(v) + v.t[j]) % L !== i) continue;
+            let deal = false;
+            if (v.cash >= 100) {
+                const a = await askP(v, `${NAME[v.side]}, ${me} caught your token. Offer money (₹100 to ₹${v.cash}) to save it?`, ['Make offer', 'Go to jail'], ['₹'], { i: v.cash >= 200 ? 0 : 1, v: [200] });
+                const offer = Math.min(v.cash, Math.max(100, a.v[0]));
+                if (a.i === 0) {
+                    const b = await askP(p, `${me}: ${NAME[v.side]} offers ₹${offer}.`, ['Accept', 'Reject', 'Counter'], ['Counter ₹'], { i: offer >= 150 ? 0 : 1, v: [0] });
+                    let price = b.i === 0 ? offer : 0;
+                    if (b.i === 2) { const c = Math.min(v.cash, Math.max(offer, b.v[0])); if ((await askP(v, `${NAME[v.side]}: pay ₹${c} to stay?`, ['Pay', 'Go to jail'], [], { i: v.cash >= c + 100 ? 0 : 1 })).i === 0) price = c }
+                    if (price) { charge(v, price, p); deal = true; say(`${me} accepted ₹${price}`) }
+                }
+            }
+            if (!deal) { v.t[j] = -1; say(`${me} sent a ${NAME[v.side]} token to jail`) }
+        }
+        if (q.price) {
+            const o = own[i];
+            if (!o) {
+                let c = 1; if (p.cash >= q.price) c = (await askP(p, `${me}: ${q.name} is free.<br>Price ₹${q.price}. Rent ₹${q.price * .2}, with house ₹${q.price * .5}, with hotel ₹${q.price}.<br>Your cash ₹${p.cash}, after buying ₹${p.cash - q.price}.`, ['Buy', 'Auction', 'Reject'], [], { i: p.cash >= q.price + 300 ? 0 : 2 })).i;
+                if (c === 0) { p.cash -= q.price; own[i] = { p, level: 0 }; say(`${me} bought ${q.name} for ₹${q.price}`); return }
+                if (c === 2) { say(`${me} rejected ${q.name}`); return }
+                const bidders = P.filter(x => !x.out); const bids = []; for (const x of bidders) { const r = await askP(x, `${NAME[x.side]}: auction for ${q.name} (price ₹${q.price}). Your cash ₹${x.cash}.`, ['Bid', 'Pass'], ['₹'], { i: x.cash >= q.price + 300 ? 0 : 1, v: [Math.round(q.price * .7)] }), b = r.i === 0 ? r.v[0] : 0; bids.push(b <= x.cash ? b : 0) } const top = Math.max(...bids);
+                if (top) { const w = bidders[bids.indexOf(top)]; w.cash -= top; own[i] = { p: w, level: 0 }; say(`${NAME[w.side]} won ${q.name} for ₹${top}`) }
+            }
+            else if (o.p === p) { const c = [150, 300][o.level]; if (c && p.cash >= c && (await askP(p, `Build a ${['house', 'hotel'][o.level]} on ${q.name} for ₹${c}?`, ['Build', 'Skip'], [], { i: p.cash >= c + 300 ? 0 : 1 })).i === 0) { p.cash -= c; o.level++ } }
+            else { const r = rent(i); say(`${me} pays ₹${r} rent for ${q.name}`); charge(p, r, o.p) }
+        }
+        if (q.o === 3 || q.o === 9) {
+            const a = 1 + Math.random() * 6 | 0, b = 1 + Math.random() * 6 | 0, [t, val, each] = (q.o === 3 ? CH : Fortune)[a + b];
+            await askP(p, `${q.o === 3 ? 'Chance' : 'Fortune'}: you rolled ${a} + ${b}.<br><b>${t}${val > 0 ? ': get ₹' + val : val < 0 ? ': pay ₹' + -val : ''}</b>`, ['OK']);
+            if (val === 'J') p.t[k] = -1; else if (val === 'R') charge(p, 50 * Object.values(own).filter(o => o.p === p).reduce((s, o) => s + o.level, 0));
+            else if (val > 0) p.cash += val; else if (val < 0) charge(p, -val);
+            else P.filter(x => x !== p && !x.out).forEach(x => charge(x, each, p))
+        }
+    }
+
+    const worth = p => p.cash + Object.entries(own).filter(e => e[1].p === p).reduce((s, [k, o]) => s + sq[k].price + [0, 150, 450][o.level], 0) + 500 * p.t.filter(v => v === L + 5).length;
+    async function next(again) {
+        P.filter(p => p.out).forEach(p => Object.keys(own).forEach(k => own[k].p === p && delete own[k]));
+        const alive = P.filter(p => !p.out);
+        if (alive.length < 2 || alive.some(p => p.t.every(v => v === L + 5))) { over = true; try { localStorage.removeItem('lb') } catch (e) { } if (role === 'local') cloud(null); if (role === 'host') io_.emit('over', NAME[alive.slice().sort((a, b) => worth(b) - worth(a))[0].side]); draw(); const w = alive.sort((a, b) => worth(b) - worth(a))[0]; say(NAME[w.side] + ' wins the game'); await ask(`<b>${NAME[w.side]} wins</b> with ₹${worth(w)} total worth.`, ['OK']); return }
+        if (!again || P[turn].out) {
+            sixes = 0; const old = turn; do turn = (turn + 1) % N; while (P[turn].out);
+            if (turn <= old) { alive.forEach(p => p.cash += 100); say('Round complete: everyone gets ₹100') }
+        }
+        busy = false; if (role === 'local') save(); draw(); if (bots.has(turn)) setTimeout(roll, 700)
+    }
+    let sound = true, ac, n0;
+    function beep() { if (!sound) return; try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 320; g.gain.setValueAtTime(.15, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + .2); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + .2) } catch (e) { } }
+    function save() { try { const g = JSON.stringify({ COL, bots: [...bots], N, P, turn, sixes, NAME, own: Object.entries(own).map(([k, o]) => [k, o.p.i, o.level]) }); localStorage.setItem('lb', g); cloud(g) } catch (e) { } }
+    function loadSaved() {
+        let saved; try { saved = JSON.parse(localStorage.getItem('lb')) } catch (e) { }
+        if (saved) { $('#resume').hidden = false; $('#resume').onclick = () => { NAME.splice(0, 5, ...saved.NAME); if (saved.COL) COL.splice(0, 5, ...saved.COL); bots = new Set(saved.bots); start(saved.N); P = saved.P; turn = saved.turn; sixes = saved.sixes; saved.own.filter(([k]) => sq[k].price).forEach(([k, i, level]) => own[k] = { p: P[i], level }); draw(); if (bots.has(turn)) setTimeout(roll, 700) } }
+    }
+    let token, user = ''; try { token = localStorage.getItem('lbt') } catch (e) { }
+    async function api(path, method = 'GET', body) { const r = await fetch('/api/' + path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: body && JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.error), { status: r.status }); return j }
+    function cloud(save) { if (user) api('save', 'PUT', { save }).catch(() => $('#log') && say('Could not save online')) }
+    function logout() { try { localStorage.removeItem('lbt'); localStorage.removeItem('lb') } catch (e) { } location.reload() }
+    async function enter() {
+        try {
+            const m = await api('me'); user = m.username; NAME[0] = user; try { m.save ? localStorage.setItem('lb', m.save) : localStorage.removeItem('lb') } catch (e) { }
+            $('#who').textContent = `${user}: ${m.wins} wins in ${m.games} online games`; $('#out').hidden = false; $('#auth').hidden = true; $('#home').hidden = false; loadSaved()
+        }
+        catch (e) { $('#home').hidden = true; $('#auth').hidden = false; if (e.status !== 401) $('#err').textContent = 'Cannot reach the server. Reload to try again.' }
+    }
+    $('#out').onclick = logout;
+    let am = 'login';
+    document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { am = b.dataset.t; const r = am === 'register'; $('#auth').classList.toggle('reg', r); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) $('#auth .box').animate([{ transform: 'rotateY(' + (r ? -90 : 90) + 'deg)' }, { transform: 'none' }], { duration: 550, easing: 'ease-out' }); document.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#c2').hidden = !r; $('#pw2').required = r; $('#pw').autocomplete = r ? 'new-password' : 'current-password'; $('#go2').textContent = r ? 'Create account' : 'Log in'; $('#sub').textContent = r ? 'Pick a name other players will see.' : 'Your seat at the table is waiting.'; $('#err').textContent = '' });
+    $('#eye').onclick = e => { const show = $('#pw').type === 'password'; $('#pw').type = $('#pw2').type = show ? 'text' : 'password'; e.target.textContent = show ? 'Hide password' : 'Show password' };
+    function fail(t) { $('#err').textContent = t; const b = $('#auth .box'); b.style.animation = 'none'; b.classList.remove('shake'); void b.offsetWidth; b.style.animation = ''; b.style.animationName = 'shake'; b.style.animationDuration = '.4s' }
+    $('#af').onsubmit = async e => { e.preventDefault(); if (am === 'register' && $('#pw').value !== $('#pw2').value) return fail('Passwords do not match. Type them again.'); const g = $('#go2'), label = g.textContent; g.disabled = true; g.textContent = 'Please wait…'; try { token = (await api(am, 'POST', { username: $('#un').value, password: $('#pw').value })).token; try { localStorage.setItem('lbt', token) } catch (e) { } $('#err').textContent = ''; await enter() } catch (e) { fail(e.message) } g.disabled = false; g.textContent = label };
+    if (window.io) { if (token) enter(); else { $('#home').hidden = true; $('#auth').hidden = false } } else loadSaved();
+    document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; if (mode === 'online' && !window.io) return ask('Online play works when the game runs on its Node server.', ['OK']); $('#home').hidden = true; $('#pick').hidden = false; $('#net').hidden = mode !== 'online'; if (mode === 'online') connect() });
+    $('#snd').onclick = e => { sound = !sound; e.target.textContent = 'Sound: ' + (sound ? 'on' : 'off') };
+    $('#how').onclick = () => ask('<span class="rules"><b class="rt">How to play</b><b>Start and win</b><span>2 to 5 players. Each starts with ₹3000 and 4 tokens in jail.</span><span>The game ends when someone gets all 4 tokens home, or only one player is left.</span><span>The winner has the highest total worth: cash, plots, buildings and ₹500 for each token home.</span><b>Your turn</b><span>Roll a 6 and pay ₹100 to bring a token out of jail.</span><span>A 6 gives another roll. Three 6s in a row cancel the turn.</span><span>You need an exact roll to reach home. Each token home earns ₹100.</span><span>Everyone gets ₹100 after each round.</span><b>Plots</b><span>On a free plot, buy it, send it to auction, or reject it.</span><span>Money is limited, so keep some back for rent and penalties.</span><span>A bought plot turns your colour and shows its rent.</span><span>Own 3 plots on one side and rent there doubles.</span><span>✿ tiles are free: nothing to pay or buy.</span><span>On your own plot, build a house (₹150), then on a later visit a hotel (₹300).</span><span>Rent is 20% of the plot price, 50% with a house, 100% with a hotel.</span><b>Catching</b><span>Land on another token and its owner can offer money to stay. You accept, reject or ask for more.</span><span>With no deal, that token goes to jail. Start squares and shields are safe from catching.</span><b>Special squares</b><span>Shield: other colours pay its owner ₹200.</span><span>Chance and Fortune: two dice pick a reward or a penalty.</span><b>Money trouble</b><span>If you cannot pay, your plots are sold at half value. Still short means you are out.</span></span>', ['Got it']);
+    $('#pick').onclick = e => {
+        const n = +e.target.dataset.n; if (!n) return; n0 = n;
+        if (mode === 'online') { io_.emit('create', n, code => { role = 'host'; me = 0; $('#lobby').textContent = 'Room code: ' + code + '. Share it, then start. Empty seats play as computer.'; $('#go').hidden = false }); return }
+        seats = [...Array(mode === 'bot' ? 1 : n)].map((_, i) => n === 2 ? i * 2 : i); chosen = [...seats]; showSeats(); $('#go').hidden = false
+    };
+    const BASE = [...COL], CN = ['Rose', 'Teal', 'Copper', 'Indigo', 'Lime']; let seats = [], chosen = [];
+    const pawn = c => `<svg viewBox="0 0 40 50" aria-hidden="true"><ellipse cx="20" cy="43" rx="14" ry="5" fill="${c}" stroke="#d9b45a" stroke-width="2"/><path d="M20 3L33 21L20 43L7 21Z" fill="${c}" stroke="#fff" stroke-width="2"/><path d="M20 3L7 21L20 43Z" fill="#fff4"/></svg>`;
+    function showSeats() {
+        const typed = seats.map(c => { const x = $(`#names input[data-c="${c}"]`), v = x ? x.value : NAME[c]; return CN.includes(v) ? '' : v });
+        $('#names').innerHTML = seats.map((c, i) => `<div class="seat"><input data-c="${c}" maxlength="10" value="${clean(typed[i])}" placeholder="${CN[chosen[i]]}" aria-label="Player ${i + 1} name"><div>${BASE.map((col, k) => `<button type="button" class="tok" data-i="${i}" data-k="${k}" aria-label="${CN[k]} token" aria-pressed="${chosen[i] === k}">${pawn(col)}</button>`).join('')}</div></div>`).join('')
+    }
+    $('#names').onclick = e => { const b = e.target.closest('.tok'); if (!b) return; const i = +b.dataset.i, k = +b.dataset.k, j = chosen.indexOf(k); if (j >= 0) chosen[j] = chosen[i]; chosen[i] = k; showSeats() };
+    const clean = t => String(t || '').replace(/[<>&"]/g, '').slice(0, 10); let joined = [];
+    $('#go').onclick = () => {
+        if (mode !== 'online') {
+            const map = []; seats.forEach((c, i) => map[c] = chosen[i]); const rest = [0, 1, 2, 3, 4].filter(k => !chosen.includes(k)); for (let c = 0; c < 5; c++) { if (map[c] === undefined) map[c] = rest.shift(); COL[c] = BASE[map[c]]; NAME[c] = CN[map[c]] }
+            document.querySelectorAll('#names input').forEach(x => NAME[x.dataset.c] = clean(x.value) || NAME[x.dataset.c])
+        } bots = new Set();
+        if (mode === 'bot') for (let i = 1; i < n0; i++)bots.add(i);
+        if (role === 'host') { for (let i = 0; i < n0; i++) { const c = n0 === 2 ? i * 2 : i; if (joined[i]) NAME[c] = clean(joined[i]) || NAME[c]; else if (i) bots.add(i) } io_.emit('lock') }
+        start(n0)
+    };
+    function connect() {
+        if (io_) return; io_ = io({ auth: { token } });
+        io_.on('connect_error', e => e.message === 'login' && logout());
+        io_.on('lobby', names => { joined = names; $('#lobby').textContent = $('#lobby').textContent.split(' Joined:')[0] + ' Joined: ' + names.filter(Boolean).join(', ') });
+        $('#join').onclick = () => io_.emit('join', $('#code').value.toUpperCase(), r => { if (r.error) { $('#lobby').textContent = r.error; return } role = 'guest'; me = r.seat; $('#lobby').textContent = 'Joined. Waiting for the host to start.' });
+        io_.on('state', g => { if ($('main').hidden) { NAME.splice(0, 5, ...g.NAME); start(g.N) } ({ P, turn, movable, busy, over } = g); own = {}; g.own.forEach(([k, i, level]) => own[k] = { p: P[i], level }); draw(); face(g.die_) });
+        io_.on('say', t => $('#log') && say(t));
+        io_.on('ask', (q, done) => ask(q.msg, q.opts, q.inputs).then(done));
+        io_.on('act', (seat, a) => { if (seat !== turn) return; if (a.k === undefined) roll(); else if (pick && movable.includes(a.k)) { const f = pick; pick = null; f(a.k) } });
+        io_.on('left', seat => { if (role === 'host' && P) { bots.add(seat); say('A player left; the computer takes over'); if (seat === turn) { if (pick) { const f = pick; pick = null; f(movable[0]) } else if (!busy) roll() } } });
+        io_.on('closed', () => ask('The host left the game.', ['Menu']).then(() => location.reload()))
+    }
+</script>
